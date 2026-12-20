@@ -21,12 +21,21 @@
         "ippanel/php-rest-sdk": "^1.0"
     },
     "require-dev": {
-        "guzzlehttp/guzzle": "^6.3"
+        "guzzlehttp/guzzle": "^6.3",
+        "phpunit/phpunit": "^9.6"
     },
     "autoload": {
         "psr-4": {
             "Amiriun\\SMS\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Amiriun\\SMS\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
     },
     "extra": {
         "branch-alias": {
