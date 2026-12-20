@@ -8,7 +8,7 @@ return [
     |
     | When your application is in debug mode, sms messages should not be send to endusers.
     | for handle this issue you can use "debug" gateway to log messages instead of send to users.
-    | supported: debug , kavenegar, sms_ir, payamresan
+    | supported: debug , kavenegar, sms_ir, payamresan, farazsms
     |
     */
     'default_gateway' => env('SMS_GATEWAY', 'debug'),
@@ -56,6 +56,13 @@ return [
             'YOUR_NUMBERS',
         ],
     ],
+    'farazsms'     => [
+        'api_key'       => env('FARAZSMS_API_KEY', 'YOUR_API_KEY'),
+        'numbers'       => [
+            'YOUR_NUMBERS',
+        ],
+        'number_format' => env('FARAZSMS_NUMBER_FORMAT', 'english'),
+    ],
     'debug' => [
         'numbers' => [
             '30003000300',
@@ -67,6 +74,7 @@ return [
         'kavenegar' => \Amiriun\SMS\Services\Drivers\KavenegarDriver::class,
         'sms_ir' => \Amiriun\SMS\Services\Drivers\SmsIrDriver::class,
         'payamresan' => \Amiriun\SMS\Services\Drivers\PayamResanDriver::class,
+        'farazsms' => \Amiriun\SMS\Services\Drivers\FarazSmsDriver::class,
     ],
 
     'events' => [

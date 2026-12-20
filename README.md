@@ -8,6 +8,7 @@ Laravel SMS include **The popular Iranian SMS gateways** library providing an ea
 - [Kavenegar](http://kavenegar.com/)
 - [SMS.ir](http://sms.ir/)
 - [Payam Resan](http://payam-resan.com/)
+- [Faraz SMS](https://docs.farazsms.com)
 - [Mediana](http://ippanel.com/)
 - [Melli Payamak](https://www.melipayamak.com/) (**soon**)
 - **Debug** ( Won't send sms to end users , just log it to laravel.log )
@@ -50,7 +51,7 @@ php artisan vendor:publish
 
 ```php
 return [
-     // debug , kavenegar, sms_ir, payamresan
+     // debug , kavenegar, sms_ir, payamresan, farazsms
     'default_gateway' => env('SMS_GATEWAY', 'debug'),
     ...
 ]
@@ -87,6 +88,7 @@ In the above example your message will be sent with the default provider(driver)
 
 // $driver = app(\Amiriun\SMS\Services\Drivers\PayamResanDriver::class);
 // $driver = app(\Amiriun\SMS\Services\Drivers\SmsIrDriver::class);
+// $driver = app(\Amiriun\SMS\Services\Drivers\FarazSmsDriver::class);
 if(config('app.debug')){
     $driver = app(\Amiriun\SMS\Services\Drivers\DebugDriver::class);
 }else{
