@@ -7,7 +7,11 @@ use Amiriun\SMS\DataContracts\SentSMSOutputDTO;
 use Amiriun\SMS\Repositories\StoreSMSDataRepository;
 use Amiriun\SMS\Services\Drivers\DriverState;
 use Amiriun\SMS\Services\Drivers\FarazSmsDriver;
+use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 
@@ -51,7 +55,7 @@ class FarazSmsDriverTest extends TestCase
         $result = $driver->send($dto);
 
         $this->assertSame('POST', $captured['method']);
-        $this->assertSame('https://api.iranpayamak.com/ws/v1/sms/simple', $captured['uri']);
+        $this->assertSame('https://api.farazsms.com/ws/v1/sms/simple', $captured['uri']);
         $this->assertSame('test-api-key', $captured['options']['headers']['Api-Key']);
         $this->assertSame('application/json', $captured['options']['headers']['Content-Type']);
         $this->assertSame('application/json', $captured['options']['headers']['Accept']);
@@ -118,7 +122,7 @@ class FarazSmsDriverTest extends TestCase
         $result = $driver->sendInstant($dto);
 
         $this->assertSame('POST', $captured['method']);
-        $this->assertSame('https://api.iranpayamak.com/ws/v1/sms/pattern', $captured['uri']);
+        $this->assertSame('https://api.farazsms.com/ws/v1/sms/pattern', $captured['uri']);
         $this->assertSame('test-api-key', $captured['options']['headers']['Api-Key']);
         $this->assertSame('pattern_code', $captured['options']['json']['code']);
         $this->assertSame('09120000000', $captured['options']['json']['recipient']);
@@ -147,6 +151,93 @@ class FarazSmsDriverTest extends TestCase
 
         $driver = new FarazSmsDriver($client, $repository);
         $driver->send($this->makeSendDto());
+    }
+
+    /**
+     * @dataProvider httpErrorProvider
+     */
+    public function testSendTurnsHttpErrorIntoPackageException($statusCode, $body, $expectedMessage)
+    {
+        $client = $this->clientWithMockedResponses([new Response($statusCode, ['Content-Type' => 'application/json'], $body)]);
+
+        $repository = $this->createMock(StoreSMSDataRepository::class);
+        $repository->expects($this->never())->method('storeSendSMSLog');
+
+        $driver = new FarazSmsDriver($client, $repository);
+
+        try {
+            $driver->send($this->makeSendDto());
+            $this->fail('Expected the package exception for HTTP '.$statusCode);
+        } catch (ClientException $e) {
+            $this->fail('Guzzle ClientException escaped instead of the package exception: '.$e->getMessage());
+        } catch (\GuzzleHttp\Exception\ServerException $e) {
+            $this->fail('Guzzle ServerException escaped instead of the package exception: '.$e->getMessage());
+        } catch (\Exception $e) {
+            $this->assertSame('Problem on Faraz SMS Response: '.$expectedMessage, $e->getMessage());
+        }
+    }
+
+    /**
+     * @dataProvider httpErrorProvider
+     */
+    public function testSendInstantTurnsHttpErrorIntoPackageException($statusCode, $body, $expectedMessage)
+    {
+        $dto = $this->makeSendDto();
+        $dto->template = 'pattern_code';
+        $dto->message = '12345';
+
+        $client = $this->clientWithMockedResponses([new Response($statusCode, ['Content-Type' => 'application/json'], $body)]);
+
+        $repository = $this->createMock(StoreSMSDataRepository::class);
+        $repository->expects($this->never())->method('storeSendSMSLog');
+
+        $driver = new FarazSmsDriver($client, $repository);
+
+        try {
+            $driver->sendInstant($dto);
+            $this->fail('Expected the package exception for HTTP '.$statusCode);
+        } catch (\GuzzleHttp\Exception\BadResponseException $e) {
+            $this->fail('Guzzle exception escaped instead of the package exception: '.$e->getMessage());
+        } catch (\Exception $e) {
+            $this->assertSame('Problem on Faraz SMS Response: '.$expectedMessage, $e->getMessage());
+        }
+    }
+
+    public function testSendSucceedsThroughRealGuzzleClientWithMockHandler()
+    {
+        $client = $this->clientWithMockedResponses([$this->successResponse(4242)]);
+
+        $repository = $this->createMock(StoreSMSDataRepository::class);
+        $repository->expects($this->once())->method('storeSendSMSLog');
+
+        $driver = new FarazSmsDriver($client, $repository);
+        $result = $driver->send($this->makeSendDto());
+
+        $this->assertSame(4242, $result->messageId);
+        $this->assertSame(DriverState::SENT, $result->status);
+    }
+
+    public function httpErrorProvider()
+    {
+        return [
+            '401 unauthorized' => [401, json_encode(['status' => 'error', 'data' => null, 'message' => 'Unauthorized']), 'Unauthorized'],
+            '422 validation'   => [422, json_encode(['status' => 'error', 'data' => null, 'message' => 'Invalid line number']), 'Invalid line number'],
+            '500 server error' => [500, json_encode(['status' => 'error', 'data' => null, 'message' => 'Server error']), 'Server error'],
+            '503 non json'     => [503, 'Service Unavailable', 'Unknown error'],
+        ];
+    }
+
+    /**
+     * Real Guzzle client whose transport is replaced by MockHandler, so Guzzle's own
+     * http_errors handling applies exactly as it does in production.
+     *
+     * @param Response[] $responses
+     *
+     * @return Client
+     */
+    private function clientWithMockedResponses(array $responses)
+    {
+        return new Client(['handler' => HandlerStack::create(new MockHandler($responses))]);
     }
 
     public function testGetConnectorName()

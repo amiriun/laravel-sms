@@ -11,7 +11,7 @@ use GuzzleHttp\ClientInterface;
 
 class FarazSmsDriver extends AbstractDriver
 {
-    const BASE_URL = 'https://api.iranpayamak.com';
+    const BASE_URL = 'https://api.farazsms.com';
 
     private $client;
 
@@ -174,6 +174,8 @@ class FarazSmsDriver extends AbstractDriver
                     'number_format' => $this->getNumberFormat(),
                 ],
                 'headers' => $this->getHeaders(),
+                // Let 4xx/5xx responses reach assertSuccessfulResponse() instead of throwing a Guzzle exception.
+                'http_errors' => false,
             ]
         );
     }
@@ -198,6 +200,8 @@ class FarazSmsDriver extends AbstractDriver
                     'number_format' => $this->getNumberFormat(),
                 ],
                 'headers' => $this->getHeaders(),
+                // Let 4xx/5xx responses reach assertSuccessfulResponse() instead of throwing a Guzzle exception.
+                'http_errors' => false,
             ]
         );
     }
